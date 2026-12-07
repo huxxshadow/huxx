@@ -1,0 +1,101 @@
+---
+---
+
+import alarmChain from '@/assets/projects/technical-project-htn-squad-planner/clips/alarm-chain.mp4?url';
+import alarmChainPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/alarm-chain-poster.webp?url';
+import relay from '@/assets/projects/technical-project-htn-squad-planner/clips/relay.mp4?url';
+import relayPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/relay-poster.webp?url';
+import playerBreak from '@/assets/projects/technical-project-htn-squad-planner/clips/player-break.mp4?url';
+import playerBreakPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/player-break-poster.webp?url';
+import stronghold from '@/assets/projects/technical-project-htn-squad-planner/clips/stronghold.mp4?url';
+import strongholdPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/stronghold-poster.webp?url';
+import twoWay from '@/assets/projects/technical-project-htn-squad-planner/clips/two-way.mp4?url';
+import twoWayPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/two-way-poster.webp?url';
+
+<figure>
+    <video class="clip" src={alarmChain} poster={alarmChainPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第三阶段：惊扰链合围"></video>
+    <figcaption>第三阶段 · 惊扰链合围（原速）：先让两个哨兵同一刻倒下，再分三路破墙就位，从四个方向同时齐射；零阵亡，约 47 秒</figcaption>
+</figure>
+
+## 我的职责
+
+一个独立完成的 UE5 游戏 AI Demo。从理解题目、规划器、执行系统，到测试关卡和演示界面，都由我设计和实现。
+
+- **问题建模**：把"多体型、多地形、分级可破坏物"重新理解为**带前置依赖的异构多智能体协同规划**，并据此把实现拆成三个阶段。
+- **规划器**：在经典 HTN 上做了四处扩展：状态带时间戳、偏序任务网络、由寻路回答的可达性前提、分解选择上的分支定界。三个阶段跑在同一个领域无关的搜索内核上。
+- **执行闭环**：规划—执行—监控—修复。计划记录因果链，出了意外沿链找到受影响的任务，修复范围从局部逐级扩大到整队重规划。
+- **战斗扩展**：HTN 决定打谁、先后、打法和为谁开路；参数层分配枪位，交战推算做前向模拟；执行端负责同一刻开火的同步放行，以及把玩家的动作对到计划上的计划识别。
+- **关卡与演示**：搭建各阶段的测试关卡，制作计划面板、泳道时间轴和因果说明的演示界面。
+
+## 题目理解
+
+题目要求：多个体型的角色在不同地形下移动、跨越；有分级的可破坏物，存在时影响地形的连通性。
+
+我最初的设计里，破坏只是时间上的差别：墙在哪都能破，体型只决定谁来破、破多久，破不动的人总有别的路可走。做下去发现，任务退化成了最短时间的寻路，体现不出 HTN 的价值。于是我重读了题目：
+
+| 原题 | 我的理解 |
+| --- | --- |
+| 可破坏物 | 不破就过不去的门槛，不只是时间上的代价 |
+| 破坏能力分级 | 谁破得动；大的包含小的 |
+| 移动、跨越能力不同 | 谁到得了墙边、破开后谁过得去；互不包含 |
+| 存在时影响连通性 | 一个人的破坏，可能让另一个人过得去，也可能让他过不去 |
+
+问题因此变成：一个角色的动作效果，可能是另一个角色的前提，也可能破坏另一个角色的前提；规划器要决定开哪些、谁来开、什么先后。
+
+**为什么用 HTN**：设计者可以把经验写进任务的拆解方式和方法的适用条件，让规划器把有限的搜索时间花在更有希望的方案上，既有前瞻，又保留设计者的控制权。我调研了《地平线：零之曙光》Decima 引擎的 HTN 和学术界的 SHOP2：前者按优先级给个体分配角色，但不安排跨个体的先后依赖；后者边分解边推演状态，但它是离线规划器，执行中世界变了不会修复计划。这个 Demo 需要的正是两者的结合。
+
+---
+
+## 三个阶段
+
+**第一阶段 · 通行协作**：世界只被角色自己的动作改变，墙破开后不会恢复。难点在方案的质量：谁破哪堵墙，角色之间互相开路的先后。
+
+**第二阶段 · 执行中修复**：玩家会随时破墙，有的墙还支撑着通路，破开反而断路，连通性不再只增不减。难点在修复：修完仍然可执行，只改受影响的角色，并且说得清改了什么、为什么。
+
+<div class="image-grid-2">
+    <figure>
+        <video class="clip" src={relay} poster={relayPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第一阶段：接力开路"></video>
+        <figcaption>第一阶段（2 倍速）：小个子破开一级墙后让开，大个子接着过去；大个子再破另一堵墙，为两个中型开路</figcaption>
+    </figure>
+    <figure>
+        <video class="clip" src={playerBreak} poster={playerBreakPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第二阶段：玩家破墙后修复计划"></video>
+        <figcaption>第二阶段（2 倍速）：玩家破墙打乱了原计划，规划器当场换成新计划，各人从当前位置接着走</figcaption>
+    </figure>
+</div>
+
+**第三阶段 · 战斗**：破墙和击杀同时改变通行、枪线和视线。敌人站着不动，但会被惊动：看见我方、看见同伴倒下或被打中就会察觉，察觉后过一段反应时间开火。难点在于让每次交火在同一时刻形成最多的有效枪线，并在玩家行动和意外下实时修复。敌人的站位和朝向构成"惊扰链"，所以从一个口挤进去打不了几个人，规划器自己会分头准备、多路合围，不需要额外的规则去限制。
+
+<div class="image-grid-2">
+    <figure>
+        <video class="clip" src={stronghold} poster={strongholdPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第三阶段：拆据点"></video>
+        <figcaption>拆据点（2 倍速）：守敌之间互相看得见，规划器按谁看得见谁来定拔点的先后；零阵亡</figcaption>
+    </figure>
+    <figure>
+        <video class="clip" src={twoWay} poster={twoWayPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第三阶段：两路会师"></video>
+        <figcaption>两路会师（2 倍速）：两路先互相开路，再从两面同一刻破入；零阵亡</figcaption>
+    </figure>
+</div>
+
+---
+
+## 架构
+
+一个集中式的多智能体 HTN 规划器，外面套着"规划—执行—监控—修复"的闭环。每个难点对应的做法：
+
+| 难点 | 做法 |
+| --- | --- |
+| 谁到得了、谁破得动，会随破坏变化 | 方法的前提交给寻路回答，每次分解时按当前状态重新查询 |
+| 多个角色的任务要交错安排 | 偏序任务网络；状态记录每个角色的位置和时刻，推进次序是可回溯的选择点 |
+| 可行方案不止一种，要找更好的 | 分支定界：候选按乐观下界排序，预算内保留最好解；"去"的方法里加入破墙抄近路 |
+| 一个人的破坏会断掉另一个人的路 | 用保护（推迟破坏）、换分解、插入就位任务三种方式消解威胁 |
+| 外部事件让计划在执行中失效 | 沿因果链定位受影响的任务，修复范围逐级扩大；新解好过误差带才切换 |
+| 分工组合随人数爆炸 | HTN 只定结构（打谁、顺序、打法、为谁开路），站位和枪数交给参数层 |
+| 玩家不受指挥 | 计划识别：判断玩家在做计划里的哪一步，补全其余角色 |
+
+**化简为一条比较顺序**：开发后期，规则开关越堆越多。我回头做了一次化简：所有候选计划都用同一个顺序比较，**先比阵亡，再比用时，最后才比挨打**，由同一个交战推算给每个候选打分；在此基础上删掉了多套兜底和特例。化简之后，第三阶段的三个正式场景全部零阵亡：
+
+| 第三阶段场景 | 用时 | 阵亡 |
+| --- | --- | --- |
+| 惊扰链合围 | 46.8 s | 0 |
+| 拆据点 | 80.5 s | 0 |
+| 两路会师 | 62.4 s | 0 |

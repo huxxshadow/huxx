@@ -1,0 +1,101 @@
+---
+---
+
+import alarmChain from '@/assets/projects/technical-project-htn-squad-planner/clips/alarm-chain.mp4?url';
+import alarmChainPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/alarm-chain-poster.webp?url';
+import relay from '@/assets/projects/technical-project-htn-squad-planner/clips/relay.mp4?url';
+import relayPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/relay-poster.webp?url';
+import playerBreak from '@/assets/projects/technical-project-htn-squad-planner/clips/player-break.mp4?url';
+import playerBreakPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/player-break-poster.webp?url';
+import stronghold from '@/assets/projects/technical-project-htn-squad-planner/clips/stronghold.mp4?url';
+import strongholdPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/stronghold-poster.webp?url';
+import twoWay from '@/assets/projects/technical-project-htn-squad-planner/clips/two-way.mp4?url';
+import twoWayPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/two-way-poster.webp?url';
+
+<figure>
+    <video class="clip" src={alarmChain} poster={alarmChainPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第三段階：警戒の連鎖と包囲"></video>
+    <figcaption>第三段階・警戒の連鎖と包囲（等速）：二人の見張りを同じ瞬間に倒し、三方向から壁を破って配置につき、四方向から一斉射撃。戦死ゼロ、約 47 秒（デモの UI は中国語）</figcaption>
+</figure>
+
+## 担当
+
+個人で制作した Unreal Engine 5 のゲーム AI デモです。課題の読み解きからプランナー、実行システム、テストレベル、デモ用 UI まで、すべて自分で設計・実装しました。
+
+- **問題のモデル化**：「複数の体格、さまざまな地形、段階のある破壊可能オブジェクト」を、**前提の依存関係を持つ異種マルチエージェント協調計画**として捉え直し、それに基づいて実装を三つの段階に分けました。
+- **プランナー**：古典的な HTN を四点で拡張しました。タイムスタンプ付きの状態、半順序のタスクネットワーク、経路探索が答える到達可能性の前提条件、分解の選択に対する分枝限定法です。三つの段階は同じドメイン非依存の探索コアの上で動きます。
+- **実行ループ**：計画・実行・監視・修復。計画は因果リンクを記録し、想定外の出来事が起きるとリンクをたどって影響を受けるタスクを特定し、修復の範囲を局所から分隊全体の再計画まで段階的に広げます。
+- **戦闘への拡張**：HTN が誰を、どの順で、どう攻撃し、誰のために道を開くかを決めます。パラメータ層が射撃位置を割り当て、交戦の推算が先を読んでシミュレーションします。実行側は同じ瞬間の一斉射撃の解放と、プレイヤーの行動を計画に対応づける計画認識を担います。
+- **レベルと見せ方**：各段階のテストレベルを作り、計画パネル、スイムレーンのタイムライン、因果の説明を持つデモ用 UI を作りました。
+
+## 課題の読み解き
+
+課題は、複数の体格のキャラクターがさまざまな地形を移動・踏破し、段階のある破壊可能オブジェクトが存在する間は地形の連結性に影響する、というものです。
+
+最初の設計では、破壊は時間の差にすぎませんでした。壁はどこでも壊せ、体格は誰が壊すか、どれだけかかるかを決めるだけで、壊せない人には必ず別の道がありました。作り進めると、課題は最短時間の経路探索に退化し、HTN の価値が表れませんでした。そこで課題を読み直しました。
+
+| 課題の文言 | 私の解釈 |
+| --- | --- |
+| 破壊可能オブジェクト | 壊さないと通れない関門であり、時間のコストだけではない |
+| 破壊能力の段階 | 誰が壊せるか。大きい体格は小さい体格の能力を含む |
+| 移動・踏破能力の違い | 誰が壁際に届くか、壊した後に誰が通れるか。互いに包含しない |
+| 存在する間は連結性に影響 | ある人の破壊が、別の人を通れるようにも、通れなくもする |
+
+こうして問題は、あるキャラクターの行動の効果が別のキャラクターの前提条件になることも、それを壊すこともある、というものになります。プランナーは、どこを開けるか、誰が開けるか、どの順番かを決めなければなりません。
+
+**なぜ HTN か**：設計者が経験をタスクの分解の仕方やメソッドの適用条件に書き込めるので、プランナーは限られた探索時間を有望な計画に使えます。先読みを保ちながら、設計者の制御も残せます。『Horizon Zero Dawn』の Decima エンジンの HTN と、学術的な SHOP2 プランナーを調べました。前者は優先度に応じて個体に役割を割り当てますが、個体をまたぐ順序の依存は扱いません。後者は分解しながら状態を推論しますが、オフラインのプランナーで、実行中に世界が変わっても計画を修復しません。このデモに必要なのは、その両方の組み合わせです。
+
+---
+
+## 三つの段階
+
+**第一段階・協調しての通行**：世界を変えるのはキャラクター自身の行動だけで、壊した壁は元に戻りません。難しさは計画の質にあります。誰がどの壁を壊すか、互いに道を開ける順番をどうするかです。
+
+**第二段階・実行中の修復**：プレイヤーがいつでも壁を壊し、一部の壁は通路を支えているため、壊すとかえって道が断たれます。連結性はもはや増えるだけではありません。難しさは修復にあります。修復後も実行でき、影響を受けたキャラクターだけを変え、何をなぜ変えたかを説明できることです。
+
+<div class="image-grid-2">
+    <figure>
+        <video class="clip" src={relay} poster={relayPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第一段階：リレーで道を開く"></video>
+        <figcaption>第一段階（2 倍速）：小型が一段目の壁を壊して大型に道を譲り、大型が別の壁を壊して二人の中型のために道を開く</figcaption>
+    </figure>
+    <figure>
+        <video class="clip" src={playerBreak} poster={playerBreakPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第二段階：プレイヤーが壁を壊した後の計画修復"></video>
+        <figcaption>第二段階（2 倍速）：プレイヤーが壁を壊して計画が崩れ、プランナーがその場で新しい計画に切り替え、各自が今の位置から進み続ける</figcaption>
+    </figure>
+</div>
+
+**第三段階・戦闘**：壁の破壊と敵の撃破が、移動、射線、視線を同時に変えます。敵は動きませんが警戒します。こちらを見たとき、仲間が倒れるのを見たとき、撃たれたときに気づき、反応時間の後に発砲します。難しさは、毎回の交戦で同じ瞬間に最も多くの有効な射線をそろえ、プレイヤーの行動や想定外の出来事に合わせてリアルタイムに修復することです。敵の配置と向きが「警戒の連鎖」をつくるので、一つの入口から押し入っても数人しか倒せません。追加のルールで縛らなくても、プランナー自身が準備を分担し、複数の方向から包囲します。
+
+<div class="image-grid-2">
+    <figure>
+        <video class="clip" src={stronghold} poster={strongholdPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第三段階：拠点の攻略"></video>
+        <figcaption>拠点の攻略（2 倍速）：守備側は互いに見通せる位置にいて、プランナーは誰が誰を見ているかで撃破の順番を決める。戦死ゼロ</figcaption>
+    </figure>
+    <figure>
+        <video class="clip" src={twoWay} poster={twoWayPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="第三段階：二方面からの合流"></video>
+        <figcaption>二方面からの合流（2 倍速）：二つの組がまず互いに道を開け、その後両側から同じ瞬間に突入する。戦死ゼロ</figcaption>
+    </figure>
+</div>
+
+---
+
+## アーキテクチャ
+
+集中型のマルチエージェント HTN プランナーを、計画・実行・監視・修復のループで包んだ構成です。それぞれの難しさへの対処は次のとおりです。
+
+| 難しさ | 対処 |
+| --- | --- |
+| 誰が届くか、誰が壊せるかが破壊によって変わる | メソッドの前提条件は経路探索が答え、分解のたびに現在の状態で問い直す |
+| 複数のキャラクターのタスクを交互に進める必要がある | 半順序のタスクネットワーク。状態は各キャラクターの位置と時刻を記録し、進める順番はバックトラック可能な選択点 |
+| 実行可能な計画は一つではなく、より良いものを探したい | 分枝限定法：候補を楽観的な下界で並べ、予算内で最良の解を保持。「移動」のメソッドに壁を壊す近道を加える |
+| ある人の破壊が別の人の道を断つ | 保護（破壊を遅らせる）、分解の変更、配置につくタスクの挿入の三つで脅威を解消 |
+| 外部の出来事が実行中の計画を無効にする | 因果リンクで影響を受けるタスクを特定し、修復範囲を段階的に広げる。新しい解が誤差の幅を超えて良いときだけ切り替える |
+| 分担の組み合わせが人数とともに爆発する | HTN は構造（誰を、順番、攻め方、誰のために道を開くか）だけを決め、位置取りと銃の数はパラメータ層に任せる |
+| プレイヤーは指示に従わない | 計画認識：プレイヤーが計画のどの段階を行っているかを判断し、残りのメンバーで補う |
+
+**一つの比較順序への単純化**：開発の後半、ルールのスイッチが積み重なっていたので、立ち返って単純化しました。すべての候補計画を同じ順序で比べます。**まず戦死、次に時間、被弾は最後**です。同じ交戦の推算で各候補を採点し、そのうえで複数のフォールバックと特例を取り除きました。単純化の後、第三段階の正式な三つのシーンはすべて戦死ゼロです。
+
+| 第三段階のシーン | 時間 | 戦死 |
+| --- | --- | --- |
+| 警戒の連鎖と包囲 | 46.8 s | 0 |
+| 拠点の攻略 | 80.5 s | 0 |
+| 二方面からの合流 | 62.4 s | 0 |

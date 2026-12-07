@@ -1,0 +1,101 @@
+---
+---
+
+import alarmChain from '@/assets/projects/technical-project-htn-squad-planner/clips/alarm-chain.mp4?url';
+import alarmChainPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/alarm-chain-poster.webp?url';
+import relay from '@/assets/projects/technical-project-htn-squad-planner/clips/relay.mp4?url';
+import relayPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/relay-poster.webp?url';
+import playerBreak from '@/assets/projects/technical-project-htn-squad-planner/clips/player-break.mp4?url';
+import playerBreakPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/player-break-poster.webp?url';
+import stronghold from '@/assets/projects/technical-project-htn-squad-planner/clips/stronghold.mp4?url';
+import strongholdPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/stronghold-poster.webp?url';
+import twoWay from '@/assets/projects/technical-project-htn-squad-planner/clips/two-way.mp4?url';
+import twoWayPoster from '@/assets/projects/technical-project-htn-squad-planner/clips/two-way-poster.webp?url';
+
+<figure>
+    <video class="clip" src={alarmChain} poster={alarmChainPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="Phase three: the alarm-chain encirclement"></video>
+    <figcaption>Phase three · alarm-chain encirclement (real time): the two sentries drop at the same moment, then three groups break in and take position, and all four directions fire together. Zero deaths, about 47 s. (The demo UI is in Chinese.)</figcaption>
+</figure>
+
+## My Role
+
+A solo Unreal Engine 5 game-AI demo. I designed and built everything from the reading of the brief, the planner and the execution system to the test levels and the presentation UI.
+
+- **Problem modelling**: Reframed "multiple body sizes, varied terrain, tiered destructibles" as **heterogeneous multi-agent planning with prerequisite dependencies**, and split the work into three phases on that basis.
+- **Planner**: Extended classic HTN in four ways: time-stamped state, a partially ordered task network, reachability preconditions answered by pathfinding, and branch-and-bound over decomposition choices. All three phases run on the same domain-independent search core.
+- **Execution loop**: Plan, execute, monitor, repair. The plan records its causal links; when something unexpected happens, the links lead to the affected tasks, and the repair widens step by step from a local fix to a full squad replan.
+- **Combat extension**: HTN decides whom to attack, in what order, how, and for whom to open a path; a parameter layer assigns firing positions and an engagement rollout simulates ahead. At run time the executor releases synchronized fire and uses plan recognition to map the player's actions onto the plan.
+- **Levels and presentation**: Built the test levels for each phase and a presentation UI with a plan panel, a swimlane timeline and cause-and-effect notes.
+
+## Reading the Brief
+
+The brief: characters of several body sizes move and traverse different terrain; destructibles come in tiers, and while they stand they affect the terrain's connectivity.
+
+In my first design, breaking was only a matter of time: any wall could be broken anywhere, body size only decided who broke it and how long it took, and anyone who could not break it always had another way round. As I built it, the task collapsed into shortest-time pathfinding and showed nothing of what HTN is good for. So I read the brief again:
+
+| The brief | My reading |
+| --- | --- |
+| Destructibles | A gate you cannot pass until it is broken, not just a time cost |
+| Tiered breaking ability | Who can break it; larger sizes include smaller ones |
+| Different movement and traversal | Who can reach the wall, and who can get through once it is open; neither includes the other |
+| Affects connectivity while standing | One character's breaking can let another through, or cut another off |
+
+The problem becomes this: one character's action may be another's precondition, or may destroy another's precondition, and the planner has to decide which walls to open, who opens them and in what order.
+
+**Why HTN**: The designer can write experience into how tasks decompose and when each method applies, so the planner spends its limited search time on the more promising plans; it looks ahead while the designer keeps control. I studied the HTN in the Decima engine (*Horizon Zero Dawn*) and the academic SHOP2 planner. The first assigns roles to individuals by priority but does not order dependencies across individuals; the second simulates state as it decomposes but is an offline planner that does not repair a plan when the world changes mid-execution. This demo needs both.
+
+---
+
+## Three Phases
+
+**Phase one · cooperative traversal**: Only the characters' own actions change the world, and a broken wall stays broken. The hard part is plan quality: who breaks which wall, and the order in which characters open paths for each other.
+
+**Phase two · repair during execution**: The player breaks walls at any moment, and some walls hold up a path, so breaking them cuts the way instead; connectivity no longer only grows. The hard part is repair: the repaired plan must still run, only the affected characters should change, and the system must be able to say what changed and why.
+
+<div class="image-grid-2">
+    <figure>
+        <video class="clip" src={relay} poster={relayPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="Phase one: opening paths in relay"></video>
+        <figcaption>Phase one (2×): a small character breaks a tier-one wall and steps aside for the large one, who then breaks another wall for the two medium characters</figcaption>
+    </figure>
+    <figure>
+        <video class="clip" src={playerBreak} poster={playerBreakPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="Phase two: repairing the plan after the player breaks a wall"></video>
+        <figcaption>Phase two (2×): the player breaks a wall and upsets the plan; the planner switches to a new one on the spot and everyone carries on from where they stand</figcaption>
+    </figure>
+</div>
+
+**Phase three · combat**: Breaking walls and taking down enemies change movement, lines of fire and lines of sight all at once. Enemies stand still but can be alerted: they notice when they see us, see a comrade fall or get hit, and open fire after a reaction time. The hard part is making every engagement bring the most effective lines of fire to bear at the same moment, and repairing the plan in real time around the player and accidents. The enemies' positions and facings form an "alarm chain", so squeezing through one entrance takes down only a few of them; the planner splits up the preparation and converges from several sides on its own, with no extra rules to force it.
+
+<div class="image-grid-2">
+    <figure>
+        <video class="clip" src={stronghold} poster={strongholdPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="Phase three: taking the stronghold"></video>
+        <figcaption>Taking the stronghold (2×): the defenders can see one another, and the planner orders the takedowns by who can see whom. Zero deaths</figcaption>
+    </figure>
+    <figure>
+        <video class="clip" src={twoWay} poster={twoWayPoster} width="1280" height="720" muted loop playsinline preload="none" data-autoplay aria-label="Phase three: two groups converge"></video>
+        <figcaption>Two groups converge (2×): the two groups first open paths for each other, then break in from both sides at the same moment. Zero deaths</figcaption>
+    </figure>
+</div>
+
+---
+
+## Architecture
+
+A centralized multi-agent HTN planner wrapped in a plan–execute–monitor–repair loop. Each difficulty and how it is handled:
+
+| Difficulty | Approach |
+| --- | --- |
+| Who can reach and who can break changes as walls fall | Method preconditions are answered by pathfinding and re-queried against the current state at every decomposition |
+| Several characters' tasks must interleave | A partially ordered task network; the state records each character's position and time, and the order of advancing is a backtrackable choice point |
+| There is more than one workable plan, and a better one is wanted | Branch and bound: candidates sorted by an optimistic lower bound, best plan kept within the budget; the "go to" methods include breaking a wall as a shortcut |
+| One character's breaking cuts another's path | Threats resolved three ways: protection (delay the break), a different decomposition, or an inserted move-into-position task |
+| External events invalidate the plan mid-execution | Causal links locate the affected tasks and the repair widens step by step; a new plan is adopted only if it beats the old one by more than the error band |
+| Role combinations explode with squad size | HTN fixes only the structure (whom to attack, order, method, for whom to open a path); positions and gun counts go to the parameter layer |
+| The player takes no orders | Plan recognition works out which step of the plan the player is doing and fills in the rest of the squad |
+
+**Simplifying to one comparison order**: Late in development the rule switches had piled up, so I went back and simplified. Every candidate plan is now compared in the same order — **deaths first, then time, and hits taken last** — and scored by the same engagement rollout; on that basis several fallbacks and special cases were removed. After the simplification, all three final phase-three scenes end with zero deaths:
+
+| Phase-three scene | Time | Deaths |
+| --- | --- | --- |
+| Alarm-chain encirclement | 46.8 s | 0 |
+| Taking the stronghold | 80.5 s | 0 |
+| Two groups converge | 62.4 s | 0 |

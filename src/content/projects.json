@@ -3286,5 +3286,74 @@
     "colorText": "#26354D",
     "colorBackground": "#FBFAF6",
     "skin": "law"
+  },
+  {
+    "id": "technical-project-htn-squad-planner",
+    "order": 48,
+    "category": "technical",
+    "title": {
+      "en": "HTN Squad Planner for Multi-Size Characters",
+      "zh": "HTN 多体型小队协同规划",
+      "ja": "HTN 多体格スクワッド協調プランナー",
+      "ko": "HTN 다체형 분대 협동 플래너"
+    },
+    "roles": {
+      "en": [
+        "Gameplay AI Engineer",
+        "Solo Developer"
+      ],
+      "zh": [
+        "游戏 AI 工程师",
+        "独立开发"
+      ],
+      "ja": [
+        "ゲーム AI エンジニア",
+        "個人開発"
+      ],
+      "ko": [
+        "게임 AI 엔지니어",
+        "개인 개발"
+      ]
+    },
+    "desc": {
+      "en": "A multi-agent planning demo in Unreal Engine 5: an eight-person squad in three body sizes moves through terrain whose connectivity changes as walls are broken, and an HTN planner decides who breaks which wall, who opens the way for whom, and in what order. Phase one plans cooperative traversal; phase two repairs the plan mid-execution while the player breaks walls at will; phase three extends the domain to combat, laying out the preparation tasks along an alarm chain so that the whole squad brings the most guns to bear at the same moment.",
+      "zh": "一个 UE5 多智能体规划 Demo：大、中、小三种体型的 8 人小队，在会被破坏改变连通性的地形里，由 HTN 规划器决定谁破哪堵墙、谁为谁开路、按什么先后行动。第一阶段做通行的协作规划；第二阶段在玩家随时破墙的情况下，执行中修复计划；第三阶段扩展到战斗，沿着惊扰链安排准备任务，让整队在同一时刻形成最多的有效枪线。",
+      "ja": "Unreal Engine 5 で作ったマルチエージェント計画のデモです。大・中・小の三つの体格からなる 8 人の分隊が、壁の破壊で連結性が変わる地形を進み、誰がどの壁を壊すか、誰が誰のために道を開くか、どの順番で動くかを HTN プランナーが決めます。第一段階は通行の協調計画、第二段階はプレイヤーが自由に壁を壊す中で実行中に計画を修復し、第三段階では戦闘に拡張し、警戒の連鎖に沿って準備タスクを配置して、分隊全体が同じ瞬間に最も多くの射線をそろえます。",
+      "ko": "Unreal Engine 5로 만든 멀티 에이전트 계획 데모입니다. 대·중·소 세 가지 체형의 8인 분대가 벽 파괴에 따라 연결성이 바뀌는 지형을 이동하며, 누가 어느 벽을 부수고 누가 누구를 위해 길을 열며 어떤 순서로 움직일지를 HTN 플래너가 결정합니다. 1단계는 통행 협동 계획, 2단계는 플레이어가 마음대로 벽을 부수는 상황에서 실행 중 계획을 복구하고, 3단계는 전투로 확장해 경계 연쇄를 따라 준비 작업을 배치하여 분대 전체가 같은 순간에 가장 많은 사선을 확보하게 합니다."
+    },
+    "tags": {
+      "en": [
+        "Game AI",
+        "HTN",
+        "Multi-Agent Planning",
+        "Unreal Engine 5",
+        "C++"
+      ],
+      "zh": [
+        "游戏AI",
+        "HTN",
+        "多智能体规划",
+        "Unreal Engine 5",
+        "C++"
+      ],
+      "ja": [
+        "ゲームAI",
+        "HTN",
+        "マルチエージェント計画",
+        "Unreal Engine 5",
+        "C++"
+      ],
+      "ko": [
+        "게임 AI",
+        "HTN",
+        "멀티 에이전트 계획",
+        "Unreal Engine 5",
+        "C++"
+      ]
+    },
+    "coverImage": "src/assets/projects/technical-project-htn-squad-planner/cover-4x3.png",
+    "colorText": "blue",
+    "colorBackground": "blue",
+    "links": []
   }
 ]
